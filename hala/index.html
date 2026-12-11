@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZTB – Konfigurator montažne hale</title>
+<meta name="description" content="Složite montažnu AB halu Zagorje-Tehnobetona: raspon, duljina, visina, krov, fasada i kran. Konfigurator nacrta halu, izračuna elemente i okvirnu cijenu te šalje upit za ponudu.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://unpkg.com/@geoman-io/leaflet-geoman-free@2.17.0/dist/leaflet-geoman.css">
+<style>
+/* Boje prema logu Zagorje-Tehnobetona: crna #211916, narančasta #F28325, bijela.
+   VOICE: radni alat graditelja – jasan, pouzdan, bez ukrasa; kupac mora vjerovati brojkama.
+   IDEA: aksonometrijski nacrt montažnog kostura hale kakav projektant donese na sastanak, uz iskaz elemenata.
+   PICTURE: crtež hale (stupovi, nosači, podrožnice, fasada) koji se mijenja uživo.
+   COLOUR and TYPE: boje loga – crna zaglavlja, narančasta za akcije i rubove, bijela; topla siva betona kao podloga; Barlow Condensed za naslove, Barlow za tekst.
+   LAYOUT: upute u jednom stupcu s koracima; konfigurator = crtež lijevo/gore (ljepljiv), postavke, specifikacija i upit desno/dolje. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f3f2ef,#121211);--panel:light-dark(#ffffff,#1e1e1e);--ink:light-dark(#1d1d1b,#ecebe7);
+  --mute:light-dark(#62605b,#a4a29c);--line:light-dark(#d9d6cf,#343330);--accent:#f28325;--accent-ink:#211916;--accent-text:light-dark(#b25a10,#f59d55);
+  --graphite:#211916;--soft:light-dark(#e7e4de,#262523);--ok:light-dark(#2f6b3a,#7cc08a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0 0 .4em;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(26px,3vw,34px)}h3{font-size:21px}
+a{color:inherit}
+.top{position:sticky;top:0;z-index:1000;background:var(--graphite);color:#f2f0ec;display:flex;align-items:center;gap:16px;padding:10px max(4vw,16px);flex-wrap:wrap}
+.logo{font:700 24px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em;display:flex;align-items:center;gap:10px;text-decoration:none}
+.logo .lg{display:flex;flex:none}.logo .lg img{width:54px;height:54px;display:block}
+.logo .lg b{display:none;font:700 20px/46px "Barlow Condensed",sans-serif;color:#211916;padding:0 8px}.logo .lg.noimg b{display:block}.logo .lg.noimg img{display:none}
+.logo small{display:block;font:500 13px/1.2 Barlow,sans-serif;color:#bdbab3;letter-spacing:0;margin-top:3px}
+.top{border-bottom:4px solid var(--accent)}
+.top nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.top nav a{text-decoration:none;padding:8px 14px;border-radius:4px;font-weight:600}
+.top nav a[aria-current=page]{background:var(--accent);color:#211916}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.btn{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 16px Barlow,sans-serif;min-height:44px;padding:8px 16px;border-radius:4px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;justify-content:center}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.sm{min-height:36px;padding:4px 12px;font-size:15px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input,select{font:16px Barlow,sans-serif;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--ink);width:100%}
+label{font-size:14px;color:var(--mute);display:block;margin-bottom:4px}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+.hero-logo{display:block;width:112px;height:112px;margin-bottom:20px}
+.hero p.lead{font-size:19px;max-width:34em;color:var(--mute)}
+.hero .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
+.art{background:var(--graphite);border-radius:6px;overflow:hidden;aspect-ratio:5/4}
+.art svg{width:100%;height:100%;display:block}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:0;border-top:2px solid var(--ink);margin-top:8px}
+.step{padding:20px 20px 20px 0;border-bottom:1px solid var(--line)}
+.step .n{font:700 40px/1 "Barlow Condensed",sans-serif;color:var(--accent)}
+.step p{margin:.3em 0 0;color:var(--mute)}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px}
+.notes div{background:var(--panel);border:1px solid var(--line);padding:20px;border-radius:6px}
+.notes ul{margin:0;padding-left:1.1em}.notes li{margin:.3em 0}
+.small{font-size:14px;color:var(--mute)}
+/* kalkulator */
+.app{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:0;min-height:calc(100vh - 64px)}
+.mapcol{position:relative;display:flex;flex-direction:column;border-right:1px solid var(--line)}
+.tools{background:var(--panel);border-bottom:1px solid var(--line);padding:10px 12px;display:grid;gap:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.row>*{flex:1 1 140px}
+.row>.btn{flex:0 0 auto}
+#map{flex:1;min-height:440px;background:#2b2a28}
+.drawbar{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:900;display:none;gap:8px;background:var(--graphite);color:#fff;padding:8px 10px;border-radius:6px;box-shadow:0 4px 18px #0006;align-items:center;max-width:calc(100% - 24px);flex-wrap:wrap;justify-content:center}
+.drawbar.show{display:flex}
+.drawbar span{font-size:15px;padding:0 6px}
+.msg{font-size:14px;padding:6px 10px;border-radius:4px;background:var(--soft);display:none}
+.msg.show{display:block}.msg.err{background:#f283252e}
+.side{background:var(--bg);padding:16px clamp(12px,2vw,24px) 40px;overflow:auto}
+.zone{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:14px}
+.zone.act{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),inset 4px 0 0 var(--accent)}
+.zhead{display:flex;gap:8px;align-items:center}
+.zhead input{font-weight:600}
+.zgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px}
+.zgrid .full{grid-column:1/-1}
+.chk{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink);min-height:36px}
+.chk input{width:20px;height:20px;min-height:0}
+.lines{margin-top:12px;border-top:1px dashed var(--line);padding-top:8px;font-size:15px}
+.lines div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
+.lines div>span{flex:1 1 0}.lines div>b{flex:none}
+.lines b,.num{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.upit{color:var(--accent-text);font-weight:600}
+.total{position:sticky;bottom:0;background:var(--graphite);color:#f2f0ec;border-radius:6px;padding:16px;margin-top:8px}
+.total .big{font:700 clamp(32px,4vw,44px)/1 "Barlow Condensed",Barlow,sans-serif}
+.total .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0;font-size:14px;color:#cfcdc7}
+.total .grid b{display:block;color:#fff;font-size:18px}
+.total .act{display:flex;gap:8px;flex-wrap:wrap}
+.total .btn{background:transparent;color:#fff;border-color:#fff6}
+.total .btn.pri{background:var(--accent);border-color:var(--accent);color:#211916}
+.total{border-top:4px solid var(--accent)}
+.empty{border:2px dashed var(--line);border-radius:6px;padding:20px;color:var(--mute);text-align:center;margin-bottom:14px}
+.set{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.parcel-pop b{font-size:16px}
+.parcel-pop .btn{margin-top:6px;width:100%}
+.leaflet-container{font:14px Barlow,sans-serif}
+.gattr{display:flex;align-items:center;gap:6px;margin:0 4px 2px 0!important;font-size:11px;color:#fff;text-shadow:0 0 2px #000}.gattr img{height:18px;display:block}
+.dlg{position:fixed;inset:0;background:#0008;z-index:2000;display:none;align-items:center;justify-content:center;padding:16px}
+.dlg.show{display:flex}
+.dlg>div{background:var(--panel);color:var(--ink);border-radius:8px;padding:20px;max-width:640px;width:100%;max-height:90vh;overflow:auto}
+.dlg pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:4px;font:14px/1.45 ui-monospace,Consolas,monospace}
+footer{background:var(--graphite);color:#cfcdc7;font-size:14px}
+footer .wrap{display:flex;gap:24px;flex-wrap:wrap;justify-content:space-between}
+[hidden]{display:none!important}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.mapcol{border-right:0}#map{min-height:62vh}.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.zgrid,.set{grid-template-columns:minmax(0,1fr)}.total .grid{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:34px}}
+@media print{.top,.mapcol,.total .act,footer,.btn{display:none!important}.app{display:block}.total{position:static;background:none;color:#000}.total .grid,.total .grid b{color:#000}}
+@media(prefers-reduced-motion:no-preference){.zone{transition:border-color .2s}}
+.probne{background:#f2832522;border:1px solid var(--accent);border-radius:6px;padding:10px 12px;font-size:14px;margin-bottom:14px}
+.viewcol{background:var(--graphite);color:#f2f0ec;border-right:1px solid var(--line)}
+.viewcol>*{max-width:100%}
+@media(min-width:901px){.viewcol{position:sticky;top:78px;align-self:start;height:calc(100vh - 78px);overflow:auto}}
+.view{position:relative}
+#hall{display:block;width:100%;height:auto;aspect-ratio:10/7}
+.vlogo{position:absolute;top:12px;left:12px;width:56px;height:56px}
+.vtools{position:absolute;right:10px;bottom:8px;display:flex;gap:14px;flex-wrap:wrap}
+.chk.dark{color:#f2f0ec;text-shadow:0 1px 2px #000}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 16px;padding:14px clamp(12px,2vw,24px);border-top:4px solid var(--accent);font-size:14px;color:#cfcdc7}
+.stats b{display:block;color:#fff;font:700 21px/1.15 "Barlow Condensed",Barlow,sans-serif;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:16px;flex-wrap:wrap;padding:0 clamp(12px,2vw,24px) 16px;font-size:14px;color:#cfcdc7}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:2px;margin-right:6px;vertical-align:-2px}
+.presets{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.lines .gh{display:block;font:700 18px "Barlow Condensed",sans-serif;padding:10px 0 2px;color:var(--accent-text)}
+.lines .gh:first-child{padding-top:0}
+.lines .sub{border-top:1px solid var(--line);margin:2px 0 4px;font-weight:600}
+.tag{display:inline-block;font-size:12px;padding:0 6px;border-radius:3px;background:var(--soft);color:var(--mute);vertical-align:1px}
+textarea{font:16px Barlow,sans-serif;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--ink);width:100%;resize:vertical}
+input[type=range]{padding:0;accent-color:var(--accent)}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.vlogo{width:40px;height:40px}.vtools{position:static;padding:6px 12px}}
+@media print{.viewcol{position:static;height:auto;background:none}.stats,.stats b,.legend{color:#000}#upit,.presets,.vtools{display:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="#upute"><span class="lg"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPAAAADwCAMAAAAJixmgAAABIFBMVEXip2uUVyVoZmbWtZPq1rPl3dYzLzBfXF0qFxObmJqinZ3tkDX08/RXVVZlMBOeeV8vKyvNfEReSjg/Pz9RTE5CPkCCfoBAPT7EbS7AvsBDPkCcm5s7RUxCPj5+hYq3vcI5O0IAVVVVAABVAFVycoGJOxCLf3+Lf4u/iUz+/v7ygiQjHiAlISMYFRYnGxf2gRoiHyCFhIUAAAClpKX3fRgbISeZmJjo5ucnIRkmIyPwfSYbHSY4Njd4d3f56M3X1tZIRUZMJg23trbZhDbPejMPDA1YV1fJx8ivaC/y1rBBPDxpZ2hqOBTUh0eUWCnYlVL99NkcIhvmi0PllU3nuovvxZbty6flp2x2QxrZpnBzRya4czdXMxdFHAaGSBqlXSdt4nqxAAAAYHRSTlP//xP///+q/PAp//8La///Zf//BLD//7T//65G/3D///8DAwP//xYW/////v7+/v/E/wD////////E///+/////v////////////7////////////////////////////Zt5SWAAAhMklEQVR42u1dB2PiurKG9Gx2N7t76u2vv4ctyQewsdf0TkIICZDe/v+/eDMjudASSCAmOat7zyYEY/xp+mhGiqWGxhr98+XL1tYfb3p839na+vKF0PzHMMLYKNy1f2zpjDHB3vbgOhOCbRHmtamA4b0tvFoIob/xAZABBGdsa20aheGNtZ+Z0AVe/Q4GwgbKjUKOBXg/fmJwBSO4/B0MgCJ0pgNzf/oYsLUH+KfUx98YMjJcBhfnGvlkJpNJv82RySTzjRyvcyAz4OVsaxcADgH+KbW7o3PiZkC7X7ETb37YzeQvnKP65Tr/vuYhjim8f8tx0s2cl9KJ9zLsSgkgI4mBrRXimJTfXQ8vez9waaQPOVpYwdmalGME/DH1cQdkVwDp23binQ07D0QGauo7uwBUUfjjz2i14O+ZxDscGTDHQGW+9VFReC31iZiZ8XTiXY4KgANyghj/JwIGAWaku98rXkDMBSFGMUaW/pnML08m3u3IoHkS+hayNKBGh4PxRuIdjzZaJh1JDBT+K7qTghXfM2A7B1KrI4ljIMEI930q6LAYUwyFMvwJic1LiXc+SqCp0d+KpbYwhnrvBEYSY+i7lYrtklHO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" alt="Zagorje-Tehnobeton d.d." onerror="this.parentNode.classList.add('noimg')"><b>ZTB</b></span><span>Konfigurator montažne hale<small>Zagorje-Tehnobeton d.d.</small></span></a>
+  <nav><a href="#upute" id="nav-upute">Upute</a><a href="#konfigurator" id="nav-kalk">Konfigurator</a></nav>
+</header>
+
+<main>
+<!-- ===================== UPUTE / ULAZ ===================== -->
+<section id="v-upute">
+  <div class="band"><div class="wrap hero">
+    <div>
+      <img class="hero-logo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPAAAADwCAMAAAAJixmgAAABIFBMVEXip2uUVyVoZmbWtZPq1rPl3dYzLzBfXF0qFxObmJqinZ3tkDX08/RXVVZlMBOeeV8vKyvNfEReSjg/Pz9RTE5CPkCCfoBAPT7EbS7AvsBDPkCcm5s7RUxCPj5+hYq3vcI5O0IAVVVVAABVAFVycoGJOxCLf3+Lf4u/iUz+/v7ygiQjHiAlISMYFRYnGxf2gRoiHyCFhIUAAAClpKX3fRgbISeZmJjo5ucnIRkmIyPwfSYbHSY4Njd4d3f56M3X1tZIRUZMJg23trbZhDbPejMPDA1YV1fJx8ivaC/y1rBBPDxpZ2hqOBTUh0eUWCnYlVL99NkcIhvmi0PllU3nuovvxZbty6flp2x2QxrZpnBzRya4czdXMxdFHAaGSBqlXSdt4nqxAAAAYHRSTlP//xP///+q/PAp//8La///Zf//BLD//7T//65G/3D///8DAwP//xYW/////v7+/v/E/wD////////E///+/////v////////////7////////////////////////////Zt5SWAAAhMklEQVR42u1dB2PiurKG9Gx2N7t76u2vv4ctyQewsdf0TkIICZDe/v+/eDMjudASSCAmOat7zyYEY/xp+mhGiqWGxhr98+XL1tYfb3p839na+vKF0PzHMMLYKNy1f2zpjDHB3vbgOhOCbRHmtamA4b0tvFoIob/xAZABBGdsa20aheGNtZ+Z0AVe/Q4GwgbKjUKOBXg/fmJwBSO4/B0MgCJ0pgNzf/oYsLUH+KfUx98YMjJcBhfnGvlkJpNJv82RySTzjRyvcyAz4OVsaxcADgH+KbW7o3PiZkC7X7ETb37YzeQvnKP65Tr/vuYhjim8f8tx0s2cl9KJ9zLsSgkgI4mBrRXimJTfXQ8vez9waaQPOVpYwdmalGME/DH1cQdkVwDp23binQ07D0QGauo7uwBUUfjjz2i14O+ZxDscGTDHQGW+9VFReC31iZiZ8XTiXY4KgANyghj/JwIGAWaku98rXkDMBSFGMUaW/pnML08m3u3IoHkS+hayNKBGh4PxRuIdjzZaJh1JDBT+K7qTghXfM2A7B1KrI4ljIMEI930q6LAYUwyFMvwJic1LiXc+SqCp0d+KpbYwhnrvBEYSY+i7lYrtklHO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" alt="Zagorje-Tehnobeton d.d." width="112" height="112">
+      <h1>Konfigurator montažne hale: složite halu i odmah vidite elemente i okvirnu cijenu</h1>
+      <p class="lead">Upišite raspon, duljinu i visinu hale, odaberite krov, fasadu i kransku stazu. Konfigurator složi stupove, prednapregnute krovne nosače, podrožnice, grede i fasadne panele Zagorje-Tehnobetona, nacrta halu i izračuna količine, težine, prijevoz, montažu i okvirnu cijenu.</p>
+      <div class="cta"><a class="btn pri" href="#konfigurator">Otvori konfigurator</a><a class="btn" href="#kako">Kako se koristi</a></div>
+      <p class="small">Prijava nije potrebna. Kad ste zadovoljni konfiguracijom, jednim klikom pošaljite upit za ponudu našem odjelu prodaje.</p>
+    </div>
+    <div class="art" aria-hidden="true"><svg id="hero-svg" viewBox="0 0 500 400"></svg></div>
+  </div></div>
+
+  <div class="band" id="kako" style="background:var(--panel)"><div class="wrap">
+    <h2>Kako se koristi</h2>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><h3>Zadajte mjere</h3><p>Odaberite raspon broda, broj brodova, duljinu hale, razmak okvira i visinu do strehe. Možete krenuti i od jednog od gotovih primjera.</p></div>
+      <div class="step"><div class="n">2</div><h3>Odaberite opremu</h3><p>Dvostrešni ili ravni krovni nosač, AB sendvič fasada, kranska staza, temelji čašice i industrijski pod. Crtež hale mijenja se odmah.</p></div>
+      <div class="step"><div class="n">3</div><h3>Pregledajte specifikaciju</h3><p>Za svaki element vidite broj komada, kubikažu i težinu, a ispod prijevoz, montažu, beton za temelje i pod te okvirnu cijenu po m².</p></div>
+      <div class="step"><div class="n">4</div><h3>Zatražite ponudu</h3><p>Upišite kontakt i lokaciju gradilišta i pošaljite upit. Specifikaciju možete i ispisati ili kopirati.</p></div>
+    </div>
+  </div></div>
+
+  <div class="band"><div class="wrap notes">
+    <div><h3>Što konfigurator pretpostavlja</h3><ul>
+      <li>Stupovi upeti u temelje čašice (0,9 m u čašici), presjek 40–70 cm prema visini, rasponu i kranu.</li>
+      <li>Prednapregnuti krovni nosači na svakom okviru; dvostrešni s nagibom 10 %.</li>
+      <li>Prednapregnute podrožnice na razmaku oko 2,5 m; pokrov krova (paneli, lim) nije dio izračuna.</li>
+      <li>Fasadni AB sendvič paneli 20 cm po cijelom obodu, bez otvora za industrijska vrata 4,5 × 4,5 m.</li>
+      <li>Kranska staza u jednom brodu, s kratkim konzolama na stupovima.</li>
+    </ul></div>
+    <div><h3>Važno</h3><ul>
+      <li>Rezultat je informativan i ne zamjenjuje projekt ni statički proračun. Konačne dimenzije elemenata određuje projektant.</li>
+      <li>Snijeg, vjetar, potres i tlo bitno utječu na presjeke i temelje, pa konačna cijena može odstupati.</li>
+      <li>Beton za temelje i pod računa se po važećem cjeniku betona Zagorje-Tehnobetona, s prijevozom automješalicom.</li>
+      <li>Za točnu ponudu pošaljite upit ili idejni projekt na prodaja@gpzagorje.hr.</li>
+    </ul></div>
+  </div></div>
+</section>
+
+<!-- ===================== KONFIGURATOR ===================== -->
+<section id="v-kalk" hidden>
+  <div class="app">
+    <div class="viewcol">
+      <div class="view">
+        <svg id="hall" role="img" aria-label="Aksonometrijski prikaz montažne hale"></svg>
+        <img class="vlogo" id="vlogo" alt="Zagorje-Tehnobeton d.d.">
+        <div class="vtools">
+          <label class="chk dark"><input type="checkbox" id="v-fas" checked> Fasada</label>
+          <label class="chk dark"><input type="checkbox" id="v-rot"> Pogled s druge strane</label>
+        </div>
+      </div>
+      <div class="stats" id="stats"></div>
+      <div class="legend"><span><i style="background:#f28325"></i>Stupovi i nosači</span><span><i style="background:#d9d6cf"></i>Podrožnice i grede</span><span><i style="background:#8c8a84"></i>Fasadni paneli</span><span><i style="background:#5a83a8"></i>Kranska staza</span></div>
+    </div>
+
+    <aside class="side">
+      <h2 style="font-size:28px">Konfiguracija hale</h2>
+      <div class="probne" id="probne"><b>Probne cijene.</b> Cijene AB montažnih elemenata, prijevoza, montaže i armature još nisu iz cjenika ZTB-a i služe samo za testiranje. Beton za temelje i pod te njegov prijevoz su iz cjenika betona.</div>
+      <div class="presets"><span class="small">Primjeri:</span>
+        <button class="btn sm" type="button" data-p="skl">Skladište 20 × 48 m</button>
+        <button class="btn sm" type="button" data-p="kran">Proizvodnja s kranom 24 × 60 m</button>
+        <button class="btn sm" type="button" data-p="agro">Poljoprivredna 15 × 36 m</button>
+      </div>
+      <div class="zone" id="form">
+        <div class="zgrid">
+          <div><label for="c-span">Raspon broda</label><select id="c-span" data-c="span"></select></div>
+          <div><label for="c-nSpan">Broj brodova</label><select id="c-nSpan" data-c="nSpan"><option value="1">1 brod</option><option value="2">2 broda</option><option value="3">3 broda</option></select></div>
+          <div><label for="c-len">Duljina hale (m)</label><input id="c-len" data-c="len" inputmode="decimal"></div>
+          <div><label for="c-bay">Razmak okvira</label><select id="c-bay" data-c="bay"></select></div>
+          <div class="full"><label for="c-h">Visina do strehe: <b id="c-hv"></b></label><input type="range" id="c-h" data-c="h" min="4.5" max="12" step="0.5"></div>
+          <div><label for="c-roof">Krovni nosač</label><select id="c-roof" data-c="roof"><option value="dvo">Dvostrešni (nagib 10 %)</option><option value="ravni">Ravni</option></select></div>
+          <div><label for="c-fas">Fasada</label><select id="c-fas" data-c="fas"><option value="panel">AB sendvič paneli 20 cm</option><option value="ne">Bez AB fasade</option></select></div>
+          <div><label for="c-crane">Kranska staza</label><select id="c-crane" data-c="crane"><option value="0">Bez krana</option><option value="5">Kran do 5 t</option><option value="10">Kran do 10 t</option><option value="16">Kran do 16 t</option></select></div>
+          <div><label for="c-gable">Razmak zabatnih stupova</label><select id="c-gable" data-c="gable"><option value="5">oko 5 m</option><option value="6">oko 6 m</option><option value="7.5">oko 7,5 m</option></select></div>
+          <div><label for="c-doors">Industrijska vrata 4,5 × 4,5 m</label><input id="c-doors" data-c="doors" inputmode="numeric"></div>
+          <div><label for="c-km">Udaljenost gradilišta (km)</label><input id="c-km" data-c="km" inputmode="numeric"></div>
+          <label class="chk"><input type="checkbox" id="c-foot" data-c="foot"> Temelji čašice (beton)</label>
+          <label class="chk"><input type="checkbox" id="c-slab" data-c="slab"> Industrijski AB pod</label>
+          <div id="slabT-w"><label for="c-slabT">Debljina poda</label><select id="c-slabT" data-c="slabT"><option value="0.15">15 cm</option><option value="0.2">20 cm</option><option value="0.25">25 cm</option></select></div>
+          <div><label for="c-vat">Prikaz cijena</label><select id="c-vat" data-c="vat"><option value="1">s PDV-om (25 %)</option><option value="0">bez PDV-a</option></select></div>
+        </div>
+      </div>
+      <div class="zone"><div class="zhead"><b style="flex:1">Specifikacija</b></div><div class="lines" id="spec"></div></div>
+      <div class="total">
+        <div class="small" style="color:#cfcdc7" id="t-lab">Okvirno ukupno s PDV-om</div>
+        <div class="big num" id="t-sum">0,00 €</div>
+        <div class="grid">
+          <div>Tlocrtna površina<b id="t-area"></b></div>
+          <div>Cijena po m²<b id="t-m2"></b></div>
+          <div>AB elementi<b id="t-t"></b></div>
+        </div>
+        <div class="small" style="color:#cfcdc7;margin-bottom:10px">Informativna procjena bez projekta i statičkog proračuna. Bez pokrova krova, vrata, instalacija i zemljanih radova.</div>
+        <div class="act"><a class="btn pri" href="#upit" id="b-upit">Zatraži ponudu</a><button class="btn" id="b-copy" type="button">Kopiraj specifikaciju</button><button class="btn" id="b-print" type="button">Ispiši</button></div>
+      </div>
+      <div class="zone" id="upit" style="margin-top:14px">
+        <div class="zhead"><b style="flex:1">Upit za ponudu</b></div>
+        <form class="zgrid" id="f-upit">
+          <div class="full"><label for="u-ime">Ime i prezime ili tvrtka</label><input id="u-ime" autocomplete="name" required></div>
+          <div><label for="u-tel">Telefon</label><input id="u-tel" type="tel" autocomplete="tel"></div>
+          <div><label for="u-mail">E-pošta</label><input id="u-mail" type="email" autocomplete="email"></div>
+          <div class="full"><label for="u-lok">Lokacija gradilišta</label><input id="u-lok" placeholder="npr. Varaždin, poslovna zona Jug"></div>
+          <div class="full"><label for="u-nap">Napomena (namjena hale, rok, posebni zahtjevi)</label><textarea id="u-nap" rows="3"></textarea></div>
+          <div class="full row"><button class="btn pri" type="submit">Pošalji upit e-poštom</button><span class="small">Otvorit će se vaš program za e-poštu s porukom za prodaja@gpzagorje.hr i cijelom specifikacijom.</span></div>
+        </form>
+      </div>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="band"><div class="wrap">
+  <div><b style="color:#fff">ZAGORJE – TEHNOBETON d.d.</b><br>Podravska ulica 7, 42000 Varaždin</div>
+  <div>Tel. +385 42 350 937<br>E-pošta: prodaja@gpzagorje.hr</div>
+  <div>AB montažni elementi · beton · betonska galanterija<br><a href="https://www.gpzagorje.hr">www.gpzagorje.hr</a></div>
+</div></footer>
+
+<script>
+const nfm = (x,d=2) => Number(x).toLocaleString('hr-HR',{minimumFractionDigits:d,maximumFractionDigits:d});
+//CALC-START
+/* ---------- KONFIGURATOR MONTAŽNE HALE – pretpostavke i PROBNE cijene (zamijeniti cjenikom ZTB-a), € bez PDV-a ---------- */
+const VAT = 0.25;
+const PROBNE = true;
+const RHO = 2.5;                          // t/m³ armiranog betona
+// Cijene AB montažnih elemenata po m³ (PROBNE)
+const P = {stup:620, nosac:780, podroznica:720, greda:600, kran:700, zabat:620, panel:92 /* €/m² */, prijevoz:2.1 /* €/km po kamionu */, kamionT:24, montaza:210 /* € po elementu */, montazaPanel:9 /* €/m² */, armatura:1.15 /* €/kg */};
+// Beton iz cjenika ZTB od 01.10.2026. (€/m³ bez PDV-a)
+const CONC = {temelj:{s:'300',n:'Beton 300 – C 25/30 (temelji čašice)',p:109}, pod:{s:'400',n:'Beton 400 – C 30/37 (industrijski pod)',p:116}};
+const TRANS = [[5,10.8],[10,12.6],[15,14.6],[20,16.7],[25,18.1],[30,19.9],[35,22.4],[40,25.1],[45,27.8],[50,30.5],[55,33.2],[60,36.5]];
+
+const DEF = {span:20, nSpan:1, len:48, bay:8, h:7, roof:'dvo', fas:'panel', crane:0, gable:6, slab:true, slabT:0.20, doors:2, km:30, vat:'1', foot:true};
+const SPANS = [12,15,18,20,22,24,25,27,30];
+const BAYS = [6,7.5,8,10,12];
+
+const r2 = x => Math.round((x + 1e-9) * 100) / 100;
+const clamp = (x,a,b) => Math.min(b, Math.max(a, x));
+
+/* Geometrija i popis elemenata */
+function hall(c){
+  const nb = Math.max(1, Math.round(c.len / c.bay)), bay = c.len / nb, nf = nb + 1;           // polja i okviri
+  const W = c.span * c.nSpan, rise = c.roof === 'dvo' ? r2(c.span / 2 * 0.10) : 0;             // nagib dvostrešnog nosača 10 %
+  const crane = c.crane > 0;
+  // presjek stupa: ovisi o visini, rasponu i kranu
+  let a = c.h <= 6 ? 0.40 : c.h <= 8 ? 0.50 : 0.60;
+  if (crane) a += 0.10; if (c.span >= 25) a += 0.10; a = Math.min(a, 0.70);
+  const colLen = c.h + 0.9;                                                                       // 0,9 m u čašici
+  const els = [];
+  const add = (k, name, n, unitLen, vol1, price, note) => { if (n > 0) els.push({k, name, n, len:unitLen, vol:r2(vol1 * n), t:r2(vol1 * n * RHO), unitVol:vol1, price, note}); };
+  const nCol = nf * (c.nSpan + 1);
+  add('stup', 'Stup ' + Math.round(a*100) + '/' + Math.round(a*100) + ' cm, L = ' + nfm(colLen) + ' m' + (crane ? ', s kratkom konzolom' : ''), nCol, colLen, a * a * colLen + (crane ? 0.25 : 0), P.stup);
+  // krovni nosač (prednapregnuti): m³/m prema rasponu
+  const nq = c.span <= 15 ? 0.22 : c.span <= 20 ? 0.29 : c.span <= 25 ? 0.37 : 0.46;
+  add('nosac', (c.roof === 'dvo' ? 'Prednapregnuti dvostrešni krovni nosač' : 'Prednapregnuti ravni krovni nosač') + ', L = ' + nfm(c.span) + ' m', nf * c.nSpan, c.span, nq * c.span, P.nosac);
+  // podrožnice: razmak ~2,5 m, raspon = polje
+  const rows = Math.ceil(c.span / 2.5 - 1e-9) + 1, pq = bay <= 7.5 ? 0.09 : bay <= 10 ? 0.12 : 0.16;
+  add('podroznica', 'Prednapregnuta krovna podrožnica, L = ' + nfm(bay) + ' m', nb * c.nSpan * rows - (c.nSpan - 1) * nb, bay, pq * bay, P.podroznica, 'razmak ≈ ' + nfm(c.span / (rows - 1)) + ' m');
+  // obodne (strešne) grede na uzdužnim stranama i nadtemeljne grede po obodu
+  add('greda', 'Strešna (obodna) greda, L = ' + nfm(bay) + ' m', 2 * nb, bay, 0.30 * 0.40 * bay, P.greda);
+  const gableBays = c.nSpan * Math.max(1, Math.round(c.span / c.gable));
+  add('greda', 'Nadtemeljna greda po obodu (uzdužno), L = ' + nfm(bay) + ' m', 2 * nb, bay, 0.20 * 0.60 * bay, P.greda);
+  add('greda', 'Nadtemeljna greda po obodu (zabati), L = ' + nfm(c.span / Math.max(1, Math.round(c.span / c.gable))) + ' m', 2 * gableBays, c.span / Math.max(1, Math.round(c.span / c.gable)), 0.20 * 0.60 * c.span / Math.max(1, Math.round(c.span / c.gable)), P.greda);
+  // zabatni stupovi (između glavnih stupova na čelima)
+  const nGab = 2 * c.nSpan * (Math.max(1, Math.round(c.span / c.gable)) - 1);
+  add('zabat', 'Zabatni stup 40/40 cm, L = ' + nfm(c.h + rise + 0.9) + ' m', nGab, c.h + rise + 0.9, 0.16 * (c.h + rise + 0.9), P.zabat);
+  // kranska staza
+  if (crane) add('kran', 'Kranska greda (staza za kran ' + c.crane + ' t), L = ' + nfm(bay) + ' m', 2 * nb, bay, (c.crane <= 5 ? 0.22 : 0.30) * bay, P.kran);
+  // fasada: opseg × visina + zabatni trokuti − vrata (4,5 × 4,5 m)
+  const perim = 2 * (c.len + W), gableArea = c.nSpan * c.span * rise;     // 2 zabata × ½ × span × rise po brodu
+  const door = c.doors * 4.5 * 4.5;
+  const fasM2 = c.fas === 'panel' ? Math.max(0, perim * (c.h + 0.6) + gableArea - door) : 0;
+  // temelji čašice (in situ) – stranica prema opterećenju
+  const B = clamp(1.4 + c.span * 0.025 + c.h * 0.06 + (crane ? 0.4 : 0) + (c.nSpan > 1 ? 0.2 : 0), 1.6, 3.4), Hf = 1.1;
+  const footVol = r2(B * B * 0.5 + (a + 0.5) * (a + 0.5) * (Hf - 0.5) - a * a * 0.9 * 0.5);   // stopa + čašica − šupljina
+  const nFoot = c.foot ? nCol + nGab : 0;
+  return {nb, bay, nf, W, rise, a, colLen, els, perim, fasM2, door, B, footVol, nFoot, area:c.len * W, vol:c.len * W * (c.h + rise / 2), rows};
+}
+function price(c){
+  const g = hall(c), lines = [];
+  let elVol = 0, elT = 0, nEl = 0, net = 0;
+  for (const e of g.els) { const n = r2(e.vol * e.price); lines.push({grp:'Montažni AB elementi', name:e.name, qty:e.n, unit:'kom', extra:nfm(e.vol) + ' m³ · ' + nfm(e.t, 1) + ' t' + (e.note ? ' · ' + e.note : ''), net:n}); elVol += e.vol; elT += e.t; nEl += e.n; net += n; }
+  if (g.fasM2 > 0) { const n = r2(g.fasM2 * P.panel), t = g.fasM2 * 0.35; elT += t; lines.push({grp:'Montažni AB elementi', name:'Fasadni sendvič panel 20 cm (AB + toplinska izolacija)', qty:Math.ceil(g.fasM2), unit:'m²', extra:'≈ ' + Math.ceil(g.fasM2 / 30) + ' panela · ' + nfm(t, 1) + ' t · otvori ' + nfm(g.door, 1) + ' m² odbijeni', net:n}); net += n; }
+  // prijevoz i montaža
+  const trucks = Math.ceil(elT / P.kamionT - 1e-9) + 0;
+  const tr = r2(trucks * Math.max(c.km, 20) * 2 * P.prijevoz), mo = r2(nEl * P.montaza + g.fasM2 * P.montazaPanel);
+  lines.push({grp:'Prijevoz i montaža', name:'Prijevoz elemenata (' + Math.round(Math.max(c.km,20)) + ' km, u oba smjera)', qty:trucks, unit:'kamiona', extra:nfm(elT, 1) + ' t ukupno', net:tr}); net += tr;
+  lines.push({grp:'Prijevoz i montaža', name:'Montaža autodizalicom', qty:nEl + (g.fasM2 > 0 ? Math.ceil(g.fasM2 / 30) : 0), unit:'elem.', extra:'uključeno postavljanje i zalijevanje spojeva', net:mo}); net += mo;
+  // temelji i pod: beton po cjeniku + armatura (probna)
+  let concM3 = 0;
+  if (g.nFoot > 0) {
+    const v = r2(g.nFoot * g.footVol), o = Math.ceil(v * 1.05 * 2) / 2, n = r2(o * CONC.temelj.p), arm = Math.ceil(v * 55);
+    lines.push({grp:'Temelji i pod (in situ)', name:CONC.temelj.n, qty:o, unit:'m³', extra:g.nFoot + ' temelja ' + nfm(g.B) + ' × ' + nfm(g.B) + ' m · ' + nfm(g.footVol) + ' m³/kom', net:n, real:true}); net += n; concM3 += o;
+    const na = r2(arm * P.armatura); lines.push({grp:'Temelji i pod (in situ)', name:'Armatura temelja (procjena 55 kg/m³)', qty:arm, unit:'kg', extra:'', net:na}); net += na;
+  }
+  if (c.slab) {
+    const v = r2(g.area * c.slabT), o = Math.ceil(v * 1.03 * 2) / 2, n = r2(o * CONC.pod.p);
+    lines.push({grp:'Temelji i pod (in situ)', name:CONC.pod.n, qty:o, unit:'m³', extra:nfm(g.area, 0) + ' m² × ' + nfm(c.slabT) + ' m', net:n, real:true}); net += n; concM3 += o;
+  }
+  if (concM3 > 0) {
+    const band = TRANS.find(b => Math.ceil(c.km) <= b[0]) || TRANS[TRANS.length - 1], n = r2(Math.max(concM3, 5) * band[1]);
+    lines.push({grp:'Temelji i pod (in situ)', name:'Prijevoz betona automješalicom (' + Math.ceil(c.km) + ' km)', qty:concM3, unit:'m³', extra:Math.ceil(concM3 / 7.5) + ' tura' + (c.km > 60 ? ' · iznad 60 km na upit' : ''), net:n, real:true}); net += n;
+  }
+  return {g, lines, net:r2(net), elVol:r2(elVol), elT:r2(elT), nEl, trucks, concM3, perM2:g.area ? r2(net / g.area) : 0};
+}
+//CALC-END
+
+</script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur = x => nfm(x) + ' €', eur0 = x => nfm(x, 0) + ' €';
+const num = s => { const v = parseFloat(String(s).replace(/\s/g,'').replace(',','.')); return isFinite(v) && v >= 0 ? v : 0; };
+const store = { get(k,d){ try { const v = localStorage.getItem('ztb-hala-'+k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
+                set(k,v){ try { localStorage.setItem('ztb-hala-'+k, JSON.stringify(v)); } catch(e){} } };
+$('#probne').hidden = !PROBNE;
+$('#vlogo').src = document.querySelector('.logo img')?.src || '';
+
+/* ---------- prikazi ---------- */
+function route(){
+  const k = location.hash === '#konfigurator' || location.hash === '#upit';
+  $('#v-upute').hidden = k; $('#v-kalk').hidden = !k;
+  $('#nav-upute').toggleAttribute('aria-current', !k); $('#nav-kalk').toggleAttribute('aria-current', k);
+  if (k) { $('#nav-kalk').setAttribute('aria-current','page'); render(); } else $('#nav-upute').setAttribute('aria-current','page');
+  if (location.hash === '#upit') setTimeout(() => $('#upit').scrollIntoView({block:'start'}), 30); else window.scrollTo(0,0);
+}
+addEventListener('hashchange', route);
+
+/* ---------- stanje ---------- */
+let C = Object.assign({}, DEF, store.get('cfg', {}));
+const PRE = {skl:{span:20,nSpan:1,len:48,bay:8,h:7,roof:'dvo',fas:'panel',crane:0,doors:2,slab:true,slabT:0.2},
+             kran:{span:24,nSpan:1,len:60,bay:10,h:9,roof:'dvo',fas:'panel',crane:10,doors:2,slab:true,slabT:0.25},
+             agro:{span:15,nSpan:1,len:36,bay:6,h:5,roof:'dvo',fas:'ne',crane:0,doors:2,slab:false,slabT:0.15}};
+$('#c-span').innerHTML = SPANS.map(s => '<option value="' + s + '">' + nfm(s, 0) + ' m</option>').join('');
+$('#c-bay').innerHTML = BAYS.map(s => '<option value="' + s + '">' + nfm(s, s % 1 ? 1 : 0) + ' m</option>').join('');
+function fill(){
+  document.querySelectorAll('[data-c]').forEach(el => {
+    const v = C[el.dataset.c];
+    if (el.type === 'checkbox') el.checked = !!v;
+    else if (el.tagName === 'INPUT' && el.type !== 'range') el.value = nfm(v, v % 1 ? 1 : 0).replace(/\./g, '');
+    else el.value = String(v);
+  });
+}
+$('#form').addEventListener('input', e => {
+  const el = e.target, k = el.dataset.c; if (!k) return;
+  if (el.type === 'checkbox') C[k] = el.checked;
+  else if (['roof','fas','vat'].includes(k)) C[k] = el.value;
+  else if (el.tagName === 'INPUT' && el.type !== 'range') { if (e.type === 'input' && el.value.trim() === '') return; C[k] = num(el.value); }
+  else C[k] = +el.value;
+  if (k === 'len') C.len = Math.min(400, Math.max(6, C.len || 6));
+  if (k === 'doors') C.doors = Math.min(20, Math.round(C.doors));
+  render();
+});
+$('#form').addEventListener('change', e => { if (e.target.dataset.c === 'len' || e.target.dataset.c === 'doors') fill(); });
+document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { Object.assign(C, PRE[b.dataset.p]); fill(); render(); });
+['#v-fas','#v-rot'].forEach(s => $(s).addEventListener('change', () => draw(price(C).g)));
+
+/* ---------- crtež: aksonometrija ---------- */
+function draw(g, svg = $('#hall'), opt = {}){
+  const fas = opt.fas ?? $('#v-fas').checked, rot = opt.rot ?? $('#v-rot').checked;
+  const L = C.len, W = g.W, H = C.h, s = C.span, eH = 0.7;
+  const X = x => rot ? L - x : x;
+  const pr = (x, y, z) => [X(x) * 0.88 - y * 0.62, X(x) * 0.30 + y * 0.44 - z];
+  // granice
+  const box = [[0,0,0],[L,0,0],[0,W,0],[L,W,0],[0,0,H+g.rise+eH+1],[L,0,H+g.rise+eH+1],[0,W,H+g.rise+eH+1],[L,W,H+g.rise+eH+1]].map(p => pr(...p));
+  const mnx = Math.min(...box.map(p=>p[0])), mxx = Math.max(...box.map(p=>p[0])), mny = Math.min(...box.map(p=>p[1])), mxy = Math.max(...box.map(p=>p[1]));
+  const VW = 1000, VH = 700, pad = 50, k = Math.min((VW - 2*pad) / (mxx - mnx), (VH - 2*pad) / (mxy - mny));
+  const ox = (VW - (mxx - mnx) * k) / 2 - mnx * k, oy = (VH - (mxy - mny) * k) / 2 - mny * k;
+  const P2 = (x,y,z) => { const [u,v] = pr(x,y,z); return (u*k + ox).toFixed(1) + ',' + (v*k + oy).toFixed(1); };
+  const poly = (pts, f, st, sw = 1, op = 1) => '<polygon points="' + pts.map(p => P2(...p)).join(' ') + '" fill="' + f + '" stroke="' + st + '" stroke-width="' + sw + '" fill-opacity="' + op + '"/>';
+  const line = (a, b, st, sw) => '<line x1="' + P2(...a).split(',')[0] + '" y1="' + P2(...a).split(',')[1] + '" x2="' + P2(...b).split(',')[0] + '" y2="' + P2(...b).split(',')[1] + '" stroke="' + st + '" stroke-width="' + Math.max(1, sw).toFixed(1) + '" stroke-linecap="butt"/>';
+  const topZ = yl => H + eH + (C.roof === 'dvo' ? g.rise * (1 - Math.abs(yl - s/2) / (s/2)) : 0);
+  const xs = Array.from({length:g.nf}, (_, i) => i * g.bay), ys = Array.from({length:C.nSpan + 1}, (_, j) => j * s);
+  const far = rot ? L : 0, near = rot ? 0 : L;
+  let o = '';
+  // tlo i pod
+  o += poly([[-3,-3,0],[L+3,-3,0],[L+3,W+3,0],[-3,W+3,0]], '#4a5a3c', 'none', 0, .55);
+  o += poly([[0,0,0],[L,0,0],[L,W,0],[0,W,0]], C.slab ? '#9b9892' : '#6a675f', '#3a3936', 1);
+  // temelji (vidljivi rubovi)
+  if (C.foot) for (const x of xs) for (const y of ys) { const b = g.B / 2; o += poly([[x-b,y-b,0.02],[x+b,y-b,0.02],[x+b,y+b,0.02],[x-b,y+b,0.02]], '#c9c5bc', '#5c5a56', .6, .9); }
+  // daljnji zidovi (fasada)
+  const wallLong = y => [[0,y,0],[L,y,0],[L,y,H+0.6],[0,y,H+0.6]];
+  const wallGable = x => { const p = [[x,0,0],[x,W,0],[x,W,H+0.6]]; for (let j = C.nSpan - 1; j >= 0; j--) { if (C.roof === 'dvo') p.push([x, j*s + s/2, H + 0.6 + g.rise]); p.push([x, j*s, H+0.6]); } return p; };
+  if (fas && C.fas === 'panel') { o += poly(wallLong(0), '#8c8a84', '#5c5a56', 1, .9); o += poly(wallGable(far), '#7d7b76', '#5c5a56', 1, .9);
+    for (let x = 2.5; x < L; x += 2.5) o += line([x,0,0],[x,0,H+0.6],'#6f6d68',0.8); }
+  // zabatni stupovi na daljnjem zabatu, stupovi i nosači od daljnjih prema bližima
+  const gn = Math.max(1, Math.round(s / C.gable));
+  const colW = Math.max(2, g.a * k * 0.95);
+  const order = rot ? [...xs].reverse() : xs;
+  for (const x of order) {
+    for (const y of ys) o += line([x,y,0],[x,y,H],'#f28325',colW);
+    if (x === xs[0] || x === xs[xs.length-1]) for (let j = 0; j < C.nSpan; j++) for (let q = 1; q < gn; q++) { const y = j*s + q*s/gn; o += line([x,y,0],[x,y,topZ(q*s/gn) - 0.2],'#e07a22',Math.max(2, .4*k*.95)); }
+    for (let j = 0; j < C.nSpan; j++) {
+      const y0 = j*s, y1 = y0 + s, pts = [[x,y0,H],[x,y1,H],[x,y1,H+eH]];
+      if (C.roof === 'dvo') pts.push([x,y0+s/2,H+eH+g.rise]); pts.push([x,y0,H+eH]);
+      o += poly(pts, '#f28325', '#b85d12', 1.2, .95);
+    }
+  }
+  // kranska staza (prvi brod)
+  if (C.crane > 0) for (const y of [0, s]) o += line([0,y + (y ? -0.35 : 0.35),H-1.6],[L,y + (y ? -0.35 : 0.35),H-1.6],'#5a83a8',Math.max(2, .5*k));
+  // podrožnice i strešne grede
+  for (let j = 0; j < C.nSpan; j++) for (let r = 0; r < g.rows; r++) { const yl = r * s / (g.rows - 1); o += line([0,j*s+yl,topZ(yl)+0.05],[L,j*s+yl,topZ(yl)+0.05],'#d9d6cf',Math.max(1.2, .25*k)); }
+  // bliži zidovi: samo obris i lagana ispuna
+  if (fas && C.fas === 'panel') { o += poly(wallLong(W), '#b9b6ae', '#d9d6cf', 1.2, .22); o += poly(wallGable(near), '#b9b6ae', '#d9d6cf', 1.2, .22);
+    // vrata na bližem zabatu
+    for (let d = 0; d < Math.min(C.doors, 2*C.nSpan); d++) { const yc = (d + 0.5) * W / Math.min(C.doors, 2*C.nSpan); o += poly([[near,yc-2.25,0],[near,yc+2.25,0],[near,yc+2.25,4.5],[near,yc-2.25,4.5]], '#2b2a28', '#d9d6cf', 1, .85); } }
+  svg.setAttribute('viewBox', '0 0 ' + VW + ' ' + VH);
+  svg.innerHTML = '<rect width="' + VW + '" height="' + VH + '" fill="#211916"/>' + o;
+}
+
+/* ---------- specifikacija ---------- */
+let last;
+function render(){
+  C.slabT = +C.slabT; store.set('cfg', C);
+  const r = price(C), vat = C.vat === '1', f = vat ? 1 + VAT : 1; last = r;
+  $('#c-hv').textContent = nfm(C.h, 1) + ' m';
+  $('#slabT-w').hidden = !C.slab;
+  let grp = '', sub = 0, html = '';
+  const flush = () => { if (grp) html += '<div class="sub"><span>Ukupno – ' + esc(grp) + '</span><b>' + eur(sub * f) + '</b></div>'; };
+  for (const l of r.lines) {
+    if (l.grp !== grp) { flush(); grp = l.grp; sub = 0; html += '<div class="gh">' + esc(grp) + '</div>'; }
+    sub += l.net;
+    html += '<div><span>' + esc(l.name) + (l.real ? ' <span class="tag">cjenik</span>' : '') + '<br><span class="small">' + nfm(l.qty, l.unit === 'm³' ? 1 : 0) + ' ' + l.unit + (l.extra ? ' · ' + esc(l.extra) : '') + '</span></span><b>' + eur(l.net * f) + '</b></div>';
+  }
+  flush(); $('#spec').innerHTML = html;
+  $('#t-lab').textContent = 'Okvirno ukupno ' + (vat ? 's PDV-om' : 'bez PDV-a');
+  $('#t-sum').textContent = eur0(r.net * f);
+  $('#t-area').textContent = nfm(r.g.area, 0) + ' m²';
+  $('#t-m2').textContent = eur0(r.perM2 * f) + '/m²';
+  $('#t-t').textContent = nfm(r.elT, 0) + ' t';
+  $('#stats').innerHTML = [
+    ['Tlocrt', nfm(C.len, 1) + ' × ' + nfm(r.g.W, 1) + ' m'], ['Visina strehe / sljemena', nfm(C.h, 1) + ' / ' + nfm(C.h + 0.7 + r.g.rise, 1) + ' m'],
+    ['Okviri', r.g.nf + ' × ' + nfm(r.g.bay, 2) + ' m'], ['Elementi', r.nEl + ' kom · ' + r.trucks + ' kamiona'],
+    ['Bruto volumen', nfm(r.g.vol, 0) + ' m³'], ['Beton in situ', nfm(r.concM3, 1) + ' m³']
+  ].map(([a,b]) => '<div>' + a + '<b>' + b + '</b></div>').join('');
+  draw(r.g);
+}
+function specText(){
+  const r = last || price(C), vat = C.vat === '1', f = vat ? 1 + VAT : 1;
+  const t = ['KONFIGURACIJA MONTAŽNE HALE (informativno)',
+    'Tlocrt ' + nfm(C.len,1) + ' × ' + nfm(r.g.W,1) + ' m (' + C.nSpan + ' × raspon ' + nfm(C.span,0) + ' m), visina strehe ' + nfm(C.h,1) + ' m, razmak okvira ' + nfm(r.g.bay,2) + ' m',
+    'Krov: ' + (C.roof === 'dvo' ? 'dvostrešni nosač' : 'ravni nosač') + ' · Fasada: ' + (C.fas === 'panel' ? 'AB sendvič paneli' : 'bez AB fasade') + ' · Kran: ' + (C.crane ? 'do ' + C.crane + ' t' : 'bez') + ' · Vrata: ' + C.doors + ' kom', ''];
+  for (const l of r.lines) t.push('- ' + l.name + ': ' + nfm(l.qty, l.unit === 'm³' ? 1 : 0) + ' ' + l.unit + ' = ' + eur(l.net * f));
+  t.push('', 'Okvirno ukupno ' + (vat ? 's PDV-om' : 'bez PDV-a') + ': ' + eur(r.net * f) + ' (' + eur0(r.perM2 * f) + '/m²)');
+  if (PROBNE) t.push('Napomena: cijene AB elemenata, prijevoza i montaže su probne.');
+  return t.join('\n');
+}
+$('#b-copy').onclick = async () => { try { await navigator.clipboard.writeText(specText()); $('#b-copy').textContent = 'Kopirano'; } catch(e) { $('#b-copy').textContent = 'Kopiranje nije uspjelo'; } setTimeout(() => $('#b-copy').textContent = 'Kopiraj specifikaciju', 2500); };
+$('#b-print').onclick = () => { try { window.print(); } catch(e){} };
+$('#f-upit').addEventListener('submit', e => {
+  e.preventDefault();
+  const body = 'Ime / tvrtka: ' + $('#u-ime').value + '\nTelefon: ' + $('#u-tel').value + '\nE-pošta: ' + $('#u-mail').value + '\nLokacija: ' + $('#u-lok').value + '\nNapomena: ' + $('#u-nap').value + '\n\n' + specText();
+  location.href = 'mailto:prodaja@gpzagorje.hr?subject=' + encodeURIComponent('Upit: montažna hala ' + nfm(C.len,0) + ' × ' + nfm(C.span * C.nSpan,0) + ' m') + '&body=' + encodeURIComponent(body);
+});
+
+fill();
+// naslovna ilustracija: primjer hale
+{ const keep = C; C = Object.assign({}, DEF); const svg = $('#hero-svg'); draw(hall(C), svg, {fas:true, rot:false}); C = keep; }
+if (!location.hash) history.replaceState(null, '', '#upute');
+route();
+}
+</script>
+</body>
+</html>
