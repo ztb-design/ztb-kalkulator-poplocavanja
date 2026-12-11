@@ -594,7 +594,8 @@ $('#zones').addEventListener('click', e => {
 $('#b-reset').onclick = () => { if ($('#b-reset').dataset.c) { zones.forEach(z => z.layer && zonesLayer.removeLayer(z.layer)); zones = []; parcelLayer && parcelLayer.clearLayers(); delete $('#b-reset').dataset.c; $('#b-reset').textContent = 'Obriši sve'; render(); } else { $('#b-reset').dataset.c = 1; $('#b-reset').textContent = 'Potvrdi brisanje'; setTimeout(() => { delete $('#b-reset').dataset.c; $('#b-reset').textContent = 'Obriši sve'; }, 4000); } };
 $('#b-print').onclick = () => { try { window.print(); } catch(e){} };
 
-function saveZones(){ store.set('zones', zones.map(z => ({name:z.name, area:z.area, perim:z.perim, curbLen:z.curbLen, curbManual:z.curbManual, prod:z.prod, curb:z.curb, chan:z.chan, chanPcs:z.chanPcs, ll:z.layer ? z.layer.getLatLngs()[0].map(p => [p.lat, p.lng]) : null}))); }
+function saveZones(){ if (!map) return;   // prije učitavanja karte (stranica s uputama) ne prepisuj spremljene površine praznim popisom
+  store.set('zones', zones.map(z => ({name:z.name, area:z.area, perim:z.perim, curbLen:z.curbLen, curbManual:z.curbManual, prod:z.prod, curb:z.curb, chan:z.chan, chanPcs:z.chanPcs, ll:z.layer ? z.layer.getLatLngs()[0].map(p => [p.lat, p.lng]) : null}))); }
 function restoreZones(){
   for (const s of store.get('zones', [])) {
     const z = Object.assign({id:++zid, layer:null}, s); delete z.ll;

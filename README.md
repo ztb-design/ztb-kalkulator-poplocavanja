@@ -5,3 +5,11 @@ Javni kalkulator betonske galanterije Zagorje-Tehnobetona d.d. (oplo훾nici, plo�
 Stranica: https://ztb-design.github.io/ztb-kalkulator/
 
 Cijene: Cjenik betonske galanterije od 01.10.2026.
+
+## Informativni kalkulator ograde
+
+Mapa `ograda/`: kalkulator ograde (zidana od oplatnih blokova, monta탑na od stupova i plo훾a, 탑i훾ana na betonskim stupovima) s crtanjem linije ograde na katastarskoj karti.
+
+Stranica: https://ztb-design.github.io/ztb-kalkulator-poplocavanja/ograda/
+
+Cijene blokova, stupova, plo훾a i kapa su PROBNE dok ne stigne cjenik; beton i prijevoz prema cjeniku betona od 01.10.2026.
